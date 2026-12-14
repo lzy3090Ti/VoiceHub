@@ -1,0 +1,87 @@
+{
+  "name": "voicehub-classroom",
+  "version": "0.1.0",
+  "description": "VoiceHub 课声通 - 教室大屏扩音、手机扫码推流、离线字幕与 AI 课堂纪要。",
+  "main": "electron/main.cjs",
+  "author": "VoiceHub Contributors",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "build": "vue-tsc --noEmit && vite build",
+    "start": "electron .",
+    "pack": "npm run build && electron-builder --dir",
+    "dist:dmg": "npm run build && electron-builder --mac dmg",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "dist": "npm run build && electron-builder --mac dmg --win nsis"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "express": "^4.21.2",
+    "gsap": "^3.12.5",
+    "lucide-vue-next": "^0.468.0",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "sherpa-onnx-node": "^2.0.4",
+    "vue": "^3.5.13",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.5",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vue-tsc": "^2.2.0",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "cn.voicehub.classroom",
+    "productName": "课声通 VoiceHub",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**",
+      "node_modules/sherpa-onnx-node/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

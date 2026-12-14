@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eaf1ee" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss:;"
+    />
+    <title>VoiceHub 手机推流</title>
+    <link rel="stylesheet" href="/mobile.css" />
+  </head>
+  <body>
+    <main class="phone-shell">
+      <section class="intro" id="intro">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <h1>VoiceHub 课声通</h1>
+        <p>手机作为无线麦克风，连接大屏音响后即可扩音并参与课堂字幕。</p>
+
+        <label class="password-field hidden" id="passwordField">
+          <span>接入密码</span>
+          <input id="passwordInput" type="password" autocomplete="current-password" placeholder="输入教室接入密码" />
+        </label>
+
+        <button class="primary-action" id="startButton">
+          <span class="button-icon">●</span>
+          <span>允许麦克风并开始推流</span>
+        </button>
+
+        <div class="hint">
+          首次打开 HTTPS 页面时，请点击“高级”并继续访问，浏览器才会允许麦克风。
+        </div>
+      </section>
+
+      <section class="live hidden" id="live">
+        <header class="live-header">
+          <div>
+            <span class="status-dot" id="statusDot"></span>
+            <span id="connectionText">正在连接</span>
+          </div>
+          <div class="sample-chip">16 kHz · PCM</div>
+        </header>
+
+        <div class="meter-card">
+          <div class="meter-row">
+            <span>输入电平</span>
+            <strong id="levelValue">0%</strong>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="meterFill"></div>
+          </div>
+          <div class="meter-steps">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+
+        <div class="live-note">
+          推流期间请保持本页面在前台，并允许手机保持屏幕常亮。
+        </div>
+
+        <div class="live-actions">
+          <button class="secondary-action" id="muteButton">静音</button>
+          <button class="danger-action" id="stopButton">断开</button>
+        </div>
+      </section>
+
+      <section class="error hidden" id="errorPanel">
+        <strong>无法连接</strong>
+        <p id="errorText">请确认手机与大屏处于同一热点，并重新扫码。</p>
+        <button class="primary-action" id="retryButton">重新连接</button>
+      </section>
+    </main>
+
+    <script src="/mobile.js"></script>
+  </body>
+</html>
