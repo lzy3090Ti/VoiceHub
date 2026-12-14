@@ -13,6 +13,11 @@
 - 首次启动进入三步引导，设置默认麦克风、音响和手机接入。
 - 低饱和 M3E 风格配色，GSAP 动效，复杂设置收在抽屉中。
 
+## 下载
+
+- macOS Apple Silicon：[VoiceHub-0.1.0-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.0/VoiceHub-0.1.0-arm64.dmg)
+- Windows x64：[VoiceHub.Setup.0.1.0.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.0/VoiceHub.Setup.0.1.0.exe)
+
 ## 技术栈
 
 - Electron
