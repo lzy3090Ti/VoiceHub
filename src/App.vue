@@ -45,6 +45,9 @@ const modelProgress = reactive({ phase: 'model', received: 0, total: 0 })
 const levels = reactive<Record<string, number>>({})
 const remoteVolumes = reactive<Record<string, number>>({})
 const inputErrors = reactive<Record<string, string>>({})
+const sideWidth = ref(370)
+const summaryHeight = ref(230)
+const dragState = ref<null | 'vertical' | 'horizontal'>(null)
 
 const engine = new AudioEngine()
 let saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -52,8 +55,42 @@ let levelTimer: ReturnType<typeof setInterval> | undefined
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 const cleanupFns: Array<() => void> = []
 
+const workspaceStyle = computed(() => ({
+  '--side-width': `${sideWidth.value}px`,
+  '--summary-height': `${summaryHeight.value}px`,
+}))
+
 function snapshot<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
+}
+
+function startPanelResize(direction: 'vertical' | 'horizontal', event: PointerEvent) {
+  dragState.value = direction
+  const startX = event.clientX
+  const startY = event.clientY
+  const startSideWidth = sideWidth.value
+  const startSummaryHeight = summaryHeight.value
+
+  const handleMove = (moveEvent: PointerEvent) => {
+    if (dragState.value === 'vertical') {
+      sideWidth.value = Math.max(320, Math.min(560, startSideWidth + startX - moveEvent.clientX))
+    } else if (dragState.value === 'horizontal') {
+      summaryHeight.value = Math.max(150, Math.min(480, startSummaryHeight + startY - moveEvent.clientY))
+    }
+  }
+
+  const handleUp = () => {
+    dragState.value = null
+    window.removeEventListener('pointermove', handleMove)
+    window.removeEventListener('pointerup', handleUp)
+    document.body.classList.remove('is-resizing')
+    delete document.body.dataset.resize
+  }
+
+  window.addEventListener('pointermove', handleMove)
+  window.addEventListener('pointerup', handleUp)
+  document.body.classList.add('is-resizing')
+  document.body.dataset.resize = direction
 }
 
 const transcriptText = computed(() => transcriptLines.value.join('\n'))
@@ -535,6 +572,8 @@ onBeforeUnmount(() => {
   if (saveTimer) clearTimeout(saveTimer)
   if (levelTimer) clearInterval(levelTimer)
   if (toastTimer) clearTimeout(toastTimer)
+  dragState.value = null
+  document.body.classList.remove('is-resizing')
   for (const cleanup of cleanupFns) cleanup()
   engine.destroy()
 })
@@ -554,13 +593,38 @@ onBeforeUnmount(() => {
       @theme-change="(theme) => { config.theme = theme; applyTheme(theme); saveSoon() }"
     />
 
-    <main class="workspace">
-      <SubtitlePanel
-        :lines="transcriptLines"
-        :asr-status="asrStatus"
-        @copy="copyText(transcriptText, '课堂转写')"
-        @export-text="exportFile('text')"
-        @clear="clearTranscript"
+    <main class="workspace" :style="workspaceStyle">
+      <div class="main-column">
+        <SubtitlePanel
+          :lines="transcriptLines"
+          :asr-status="asrStatus"
+          @copy="copyText(transcriptText, '课堂转写')"
+          @export-text="exportFile('text')"
+          @clear="clearTranscript"
+        />
+
+        <div
+          class="panel-splitter horizontal"
+          title="拖动调整字幕与纪要高度"
+          @pointerdown="startPanelResize('horizontal', $event)"
+        />
+
+        <SummaryPanel
+          :summary-text="summaryText"
+          :loading="summaryLoading"
+          :can-generate="canGenerate"
+          :transcript-length="transcriptText.length"
+          @generate="generateSummary"
+          @copy="copyText(summaryText, '课堂纪要')"
+          @export-markdown="exportFile('markdown')"
+          @clear="clearSummary"
+        />
+      </div>
+
+      <div
+        class="panel-splitter vertical"
+        title="拖动调整侧边栏宽度"
+        @pointerdown="startPanelResize('vertical', $event)"
       />
 
       <aside class="side-column">
@@ -590,17 +654,6 @@ onBeforeUnmount(() => {
           @refresh-devices="refreshDevices()"
         />
       </aside>
-
-      <SummaryPanel
-        :summary-text="summaryText"
-        :loading="summaryLoading"
-        :can-generate="canGenerate"
-        :transcript-length="transcriptText.length"
-        @generate="generateSummary"
-        @copy="copyText(summaryText, '课堂纪要')"
-        @export-markdown="exportFile('markdown')"
-        @clear="clearSummary"
-      />
     </main>
 
     <SettingsDrawer

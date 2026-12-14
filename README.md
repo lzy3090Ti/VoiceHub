@@ -8,6 +8,8 @@
 - 内置 HTTPS + WebSocket 内网服务，手机扫码后作为无线麦克风推流。
 - 可选接入密码，避免无关设备误入。
 - 大屏端实时显示中英文字幕，转写文本持续缓存。
+- 手机端与大屏端均提供实时波形，说话时可直接确认麦克风信号。
+- 主界面字幕、纪要与音源侧栏支持拖动分隔条调整大小。
 - 外部大模型接口生成课堂纪要，可自定义地址、模型和提示词。
 - 转写和纪要支持复制、TXT、Markdown 导出。
 - 首次启动进入三步引导，设置默认麦克风、音响和手机接入。
@@ -15,8 +17,8 @@
 
 ## 下载
 
-- macOS Apple Silicon：[VoiceHub-0.1.0-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.0/VoiceHub-0.1.0-arm64.dmg)
-- Windows x64：[VoiceHub.Setup.0.1.0.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.0/VoiceHub.Setup.0.1.0.exe)
+- macOS Apple Silicon：[VoiceHub-0.1.1-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.1/VoiceHub-0.1.1-arm64.dmg)
+- Windows x64：[VoiceHub.Setup.0.1.1.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.1/VoiceHub.Setup.0.1.1.exe)
 
 ## 技术栈
 

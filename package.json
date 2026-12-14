@@ -1,6 +1,6 @@
 {
   "name": "voicehub-classroom",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "VoiceHub 课声通 - 教室大屏扩音、手机扫码推流、离线字幕与 AI 课堂纪要。",
   "main": "electron/main.cjs",
   "author": "VoiceHub Contributors",

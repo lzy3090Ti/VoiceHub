@@ -11,6 +11,8 @@ const statusDot = document.getElementById('statusDot')
 const connectionText = document.getElementById('connectionText')
 const meterFill = document.getElementById('meterFill')
 const levelValue = document.getElementById('levelValue')
+const waveformCanvas = document.getElementById('waveformCanvas')
+const signalHint = document.getElementById('signalHint')
 const errorText = document.getElementById('errorText')
 
 let socket = null
@@ -21,6 +23,8 @@ let silentGain = null
 let currentLevel = 0
 let muted = false
 let stoppedByUser = false
+const waveformSamples = []
+let waveformContext = null
 
 function show(element) {
   for (const panel of [intro, live, errorPanel]) {
@@ -86,8 +90,55 @@ async function startCapture() {
     }
     currentLevel = Math.max(0, Math.min(1, peak * 2.4))
 
+    waveformSamples.push(currentLevel)
+    if (waveformSamples.length > 260) {
+      waveformSamples.splice(0, waveformSamples.length - 260)
+    }
+
     socket.send(pcm.buffer)
   }
+}
+
+function drawWaveform() {
+  if (!waveformCanvas || !waveformContext) return
+  const rect = waveformCanvas.getBoundingClientRect()
+  const width = Math.max(1, rect.width)
+  const height = Math.max(1, rect.height)
+  const dpr = window.devicePixelRatio || 1
+  if (waveformCanvas.width !== Math.floor(width * dpr) || waveformCanvas.height !== Math.floor(height * dpr)) {
+    waveformCanvas.width = Math.floor(width * dpr)
+    waveformCanvas.height = Math.floor(height * dpr)
+    waveformContext.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+
+  waveformContext.clearRect(0, 0, width, height)
+  waveformContext.strokeStyle = 'rgba(88, 121, 110, 0.28)'
+  waveformContext.lineWidth = 1
+  waveformContext.beginPath()
+  waveformContext.moveTo(0, height / 2)
+  waveformContext.lineTo(width, height / 2)
+  waveformContext.stroke()
+
+  waveformContext.strokeStyle = '#58796e'
+  waveformContext.lineWidth = 2
+  waveformContext.lineCap = 'round'
+  waveformContext.lineJoin = 'round'
+  waveformContext.beginPath()
+  const step = width / 260
+  for (let i = 0; i < waveformSamples.length; i += 1) {
+    const x = i * step
+    const level = Math.max(0, Math.min(1, waveformSamples[i]))
+    const y = height / 2 - (level * height * 0.48)
+    if (i === 0) waveformContext.moveTo(x, y)
+    else waveformContext.lineTo(x, y)
+  }
+  waveformContext.stroke()
+}
+
+function updateSignalHint() {
+  const active = currentLevel > 0.035 && !muted
+  signalHint.textContent = active ? '检测到声音' : '等待输入'
+  signalHint.classList.toggle('active', active)
 }
 
 function connect() {
@@ -211,6 +262,11 @@ function updateMeter() {
   const level = muted ? 0 : currentLevel * 100
   meterFill.style.width = `${level}%`
   levelValue.textContent = `${Math.round(level)}%`
+  if (!waveformContext) {
+    waveformContext = waveformCanvas.getContext('2d')
+  }
+  drawWaveform()
+  updateSignalHint()
   requestAnimationFrame(updateMeter)
 }
 

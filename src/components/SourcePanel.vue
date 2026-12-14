@@ -9,6 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-vue-next'
+import MiniWaveform from './MiniWaveform.vue'
 
 defineProps<{
   config: VoiceHubConfig
@@ -148,6 +149,7 @@ function levelPercent(id: string) {
             />
             <strong>{{ Math.round(input.volume * 100) }}%</strong>
           </div>
+          <MiniWaveform :level="levels[input.id] || 0" class="source-waveform" />
         </article>
       </div>
     </div>
@@ -199,6 +201,7 @@ function levelPercent(id: string) {
             />
             <strong>{{ Math.round((remoteVolumes[client.id] || 0.88) * 100) }}%</strong>
           </div>
+          <MiniWaveform :level="levels[client.id] || 0" color="var(--accent)" class="source-waveform" />
         </article>
       </div>
     </div>
