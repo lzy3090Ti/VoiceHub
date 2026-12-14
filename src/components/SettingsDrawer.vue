@@ -76,6 +76,10 @@ function removeInput(index: number) {
   if (draft.value.inputs.length <= 1) return
   draft.value.inputs.splice(index, 1)
 }
+
+function openWindowsHotspotSettings() {
+  window.voicehub.openExternal('ms-settings:network-mobilehotspot')
+}
 </script>
 
 <template>
@@ -216,6 +220,40 @@ function removeInput(index: number) {
                     <input v-model="draft.server.password" type="password" placeholder="留空表示不设密码" />
                   </label>
                 </div>
+
+                <div class="toggle-row">
+                  <div>
+                    <strong>Windows 热点二维码</strong>
+                    <span>让手机先扫码连接电脑热点</span>
+                  </div>
+                  <button
+                    class="switch"
+                    :class="{ on: draft.server.hotspot.enabled }"
+                    type="button"
+                    @click="draft.server.hotspot.enabled = !draft.server.hotspot.enabled"
+                  >
+                    <span />
+                  </button>
+                </div>
+
+                <div v-if="draft.server.hotspot.enabled" class="compact-grid">
+                  <label>
+                    <span>热点名称 SSID</span>
+                    <input v-model="draft.server.hotspot.ssid" type="text" />
+                  </label>
+                  <label>
+                    <span>热点密码</span>
+                    <input v-model="draft.server.hotspot.password" type="text" />
+                  </label>
+                </div>
+
+                <button
+                  class="soft-button full"
+                  type="button"
+                  @click="openWindowsHotspotSettings"
+                >
+                  打开 Windows 移动热点设置
+                </button>
               </section>
 
               <section class="settings-section">

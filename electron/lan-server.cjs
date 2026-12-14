@@ -48,6 +48,7 @@ class LanServer extends EventEmitter {
 
     const port = options.port || 47831
     const password = String(options.password || '')
+    const hotspot = options.hotspot || {}
     const webRoot = options.webRoot
     const ip = pickLanAddress()
     const pems = selfsigned.generate(
@@ -138,6 +139,20 @@ class LanServer extends EventEmitter {
         light: '#ffffff',
       },
     })
+    const wifiQrDataUrl =
+      hotspot.enabled && hotspot.ssid && hotspot.password
+        ? await QRCode.toDataURL(
+            `WIFI:T:WPA;S:${hotspot.ssid};P:${hotspot.password};;`,
+            {
+              width: 360,
+              margin: 1,
+              color: {
+                dark: '#1d2c28',
+                light: '#ffffff',
+              },
+            },
+          )
+        : ''
 
     this.server = server
     this.wss = wss
@@ -147,6 +162,7 @@ class LanServer extends EventEmitter {
       port,
       url,
       qrDataUrl,
+      wifiQrDataUrl,
       passwordEnabled: Boolean(password),
       startedAt: Date.now(),
     }
@@ -243,6 +259,7 @@ class LanServer extends EventEmitter {
       port: this.info?.port || 0,
       url: this.info?.url || '',
       qrDataUrl: this.info?.qrDataUrl || '',
+      wifiQrDataUrl: this.info?.wifiQrDataUrl || '',
       passwordEnabled: this.info?.passwordEnabled || false,
       clients: [...this.clients.values()].map((client) => this.publicClient(client)),
       startedAt: this.info?.startedAt || 0,

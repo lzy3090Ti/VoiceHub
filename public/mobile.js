@@ -71,7 +71,7 @@ async function startCapture() {
 
   audioContext = new (window.AudioContext || window.webkitAudioContext)()
   const source = audioContext.createMediaStreamSource(stream)
-  processor = audioContext.createScriptProcessor(4096, 1, 1)
+  processor = audioContext.createScriptProcessor(2048, 1, 1)
   silentGain = audioContext.createGain()
   silentGain.gain.value = 0
 

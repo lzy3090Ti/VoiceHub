@@ -26,6 +26,11 @@ const DEFAULT_CONFIG = {
     enabled: true,
     port: 47831,
     password: '',
+    hotspot: {
+      enabled: false,
+      ssid: 'VoiceHub-Classroom',
+      password: '12345678',
+    },
   },
   asr: {
     provider: 'sherpa',

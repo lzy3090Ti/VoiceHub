@@ -17,8 +17,8 @@
 
 ## 下载
 
-- macOS Apple Silicon：[VoiceHub-0.1.2-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.2/VoiceHub-0.1.2-arm64.dmg)
-- Windows x64：[VoiceHub.Setup.0.1.2.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.2/VoiceHub.Setup.0.1.2.exe)
+- macOS Apple Silicon：[VoiceHub-0.1.3-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.3/VoiceHub-0.1.3-arm64.dmg)
+- Windows x64：[VoiceHub.Setup.0.1.3.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.3/VoiceHub.Setup.0.1.3.exe)
 
 ## 技术栈
 

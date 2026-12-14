@@ -24,6 +24,11 @@ declare global {
     enabled: boolean
     port: number
     password: string
+    hotspot: {
+      enabled: boolean
+      ssid: string
+      password: string
+    }
   }
 
   interface AsrConfig {
@@ -61,6 +66,7 @@ declare global {
     port: number
     url: string
     qrDataUrl: string
+    wifiQrDataUrl: string
     passwordEnabled: boolean
     clients: RemoteClient[]
     startedAt: number

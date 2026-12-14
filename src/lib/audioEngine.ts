@@ -36,6 +36,7 @@ export class AudioEngine {
   private ctx: AudioContext | null = null
   private inputBus: GainNode | null = null
   private processor: ScriptProcessorNode | null = null
+  private monitorSilentGain: GainNode | null = null
   private masterGain: GainNode | null = null
   private outputDeviceId = ''
   private masterVolume = 0.86
@@ -66,17 +67,19 @@ export class AudioEngine {
     this.ctx = new Ctx({ latencyHint: 'interactive' })
     this.inputBus = this.ctx.createGain()
     this.masterGain = this.ctx.createGain()
-    this.processor = this.ctx.createScriptProcessor(4096, 1, 1)
+    this.monitorSilentGain = this.ctx.createGain()
+    this.monitorSilentGain.gain.value = 0
+    this.processor = this.ctx.createScriptProcessor(2048, 1, 1)
 
-    this.inputBus.connect(this.processor)
-    this.processor.connect(this.masterGain)
+    this.inputBus.connect(this.masterGain)
     this.masterGain.connect(this.ctx.destination)
+    this.inputBus.connect(this.processor)
+    this.processor.connect(this.monitorSilentGain)
+    this.monitorSilentGain.connect(this.ctx.destination)
 
     this.processor.onaudioprocess = (event) => {
       if (!this.ctx) return
       const input = event.inputBuffer.getChannelData(0)
-      const output = event.outputBuffer.getChannelData(0)
-      output.set(input)
       if (!this.asrHandler) return
       const pcm = this.downsample(input, this.ctx.sampleRate, 16000)
       this.asrHandler(pcm, 16000)
@@ -329,6 +332,10 @@ export class AudioEngine {
     if (this.processor) {
       this.processor.disconnect()
       this.processor = null
+    }
+    if (this.monitorSilentGain) {
+      this.monitorSilentGain.disconnect()
+      this.monitorSilentGain = null
     }
     if (this.inputBus) {
       this.inputBus.disconnect()

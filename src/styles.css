@@ -779,6 +779,48 @@ body.is-resizing[data-resize='vertical'] {
   background: var(--surface-muted);
 }
 
+.hotspot-qr {
+  margin: 0 12px 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+}
+
+.hotspot-qr-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+
+.hotspot-qr-grid {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.hotspot-qr-grid img {
+  width: 92px;
+  height: 92px;
+  display: block;
+  image-rendering: pixelated;
+  border-radius: 7px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+}
+
+.hotspot-qr-grid p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
 .qr-placeholder {
   display: grid;
   place-items: center;

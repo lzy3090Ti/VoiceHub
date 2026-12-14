@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, QrCode, RadioTower, ShieldCheck } from 'lucide-vue-next'
+import { Copy, QrCode, RadioTower, ShieldCheck, Wifi } from 'lucide-vue-next'
 
 defineProps<{
   serverStatus: ServerStatus
@@ -28,6 +28,17 @@ const emit = defineEmits<{
       <div v-else class="qr-placeholder">
         <QrCode :size="46" />
         <span>{{ serverStarting ? '正在启动服务' : '服务未开启' }}</span>
+      </div>
+    </div>
+
+    <div v-if="serverStatus.wifiQrDataUrl" class="hotspot-qr">
+      <div class="hotspot-qr-title">
+        <Wifi :size="16" />
+        <span>先连电脑热点</span>
+      </div>
+      <div class="hotspot-qr-grid">
+        <img :src="serverStatus.wifiQrDataUrl" alt="Windows 热点二维码" />
+        <p>手机扫码后先连接电脑热点，再扫上方的课堂推流二维码。</p>
       </div>
     </div>
 

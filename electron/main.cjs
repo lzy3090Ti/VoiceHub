@@ -167,7 +167,7 @@ function registerIpc() {
   })
 
   ipcMain.handle('app:open-external', (_event, url) => {
-    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+    if (typeof url === 'string' && /^(https?:\/\/|ms-settings:)/i.test(url)) {
       return shell.openExternal(url)
     }
     return false

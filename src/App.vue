@@ -20,6 +20,7 @@ const serverStatus = ref<ServerStatus>({
   port: 0,
   url: '',
   qrDataUrl: '',
+  wifiQrDataUrl: '',
   passwordEnabled: false,
   clients: [],
   startedAt: 0,
@@ -107,6 +108,7 @@ function normalizeServerStatus(status: ServerStatus) {
   return {
     ...status,
     qrDataUrl: (status as ServerStatus & { qrDataUrl?: string }).qrDataUrl || '',
+    wifiQrDataUrl: (status as ServerStatus & { wifiQrDataUrl?: string }).wifiQrDataUrl || '',
     clients: status.clients || [],
   }
 }
