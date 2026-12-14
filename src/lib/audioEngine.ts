@@ -73,8 +73,11 @@ export class AudioEngine {
     this.masterGain.connect(this.ctx.destination)
 
     this.processor.onaudioprocess = (event) => {
-      if (!this.ctx || !this.asrHandler) return
+      if (!this.ctx) return
       const input = event.inputBuffer.getChannelData(0)
+      const output = event.outputBuffer.getChannelData(0)
+      output.set(input)
+      if (!this.asrHandler) return
       const pcm = this.downsample(input, this.ctx.sampleRate, 16000)
       this.asrHandler(pcm, 16000)
     }
@@ -143,7 +146,7 @@ export class AudioEngine {
 
     const constraints: MediaStreamConstraints = {
       audio: {
-        deviceId: input.deviceId ? { exact: input.deviceId } : undefined,
+        deviceId: input.deviceId && input.deviceId !== 'default' ? { exact: input.deviceId } : undefined,
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true,
