@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   AudioLines,
   Bot,
@@ -25,6 +25,7 @@ const props = defineProps<{
   outputDevices: MediaDeviceInfo[]
   modelDownloading: boolean
   modelProgress: { phase: string; received: number; total: number }
+  storagePaths: StoragePaths
 }>()
 
 const emit = defineEmits<{
@@ -40,6 +41,7 @@ const tabs = [
   { id: 'network', label: '内网', icon: Network },
   { id: 'asr', label: '识别', icon: Settings2 },
   { id: 'summary', label: '纪要', icon: Bot },
+  { id: 'storage', label: '存储', icon: FolderOpen },
   { id: 'appearance', label: '外观', icon: Palette },
 ]
 
@@ -79,6 +81,18 @@ function removeInput(index: number) {
 
 function openWindowsHotspotSettings() {
   window.voicehub.openExternal('ms-settings:network-mobilehotspot')
+}
+
+const resolvedStoragePaths = computed(() => ({
+  audioDirectory: draft.value.capture.audioDirectory || props.storagePaths.audioDirectory,
+  notesDirectory: draft.value.capture.notesDirectory || props.storagePaths.notesDirectory,
+}))
+
+async function pickStorageDirectory(kind: 'audio' | 'notes') {
+  const directory = await window.voicehub.pickStorageDirectory(kind)
+  if (!directory) return
+  if (kind === 'audio') draft.value.capture.audioDirectory = directory
+  else draft.value.capture.notesDirectory = directory
 }
 </script>
 
@@ -366,6 +380,53 @@ function openWindowsHotspotSettings() {
                     <span>摘要提示词</span>
                     <textarea v-model="draft.summary.prompt" rows="7" />
                   </label>
+                </div>
+              </section>
+            </template>
+
+            <template v-else-if="activeTab === 'storage'">
+              <section class="settings-section">
+                <div class="section-heading">
+                  <strong>课堂录音</strong>
+                  <span>开始录音与转写后，混音音频会实时写入 WAV 文件；结束录制后文件会保留。</span>
+                </div>
+                <label class="path-field">
+                  <span>录音保存位置</span>
+                  <div>
+                    <input :value="resolvedStoragePaths.audioDirectory" type="text" readonly />
+                    <button class="soft-button" type="button" @click="pickStorageDirectory('audio')">
+                      <FolderOpen :size="16" />
+                      更改
+                    </button>
+                  </div>
+                </label>
+              </section>
+
+              <section class="settings-section">
+                <div class="section-heading">
+                  <strong>课堂笔记</strong>
+                  <span>AI 生成的结构化笔记默认保存为 Markdown，可在资料库中继续查看和导出。</span>
+                </div>
+                <label class="path-field">
+                  <span>笔记保存位置</span>
+                  <div>
+                    <input :value="resolvedStoragePaths.notesDirectory" type="text" readonly />
+                    <button class="soft-button" type="button" @click="pickStorageDirectory('notes')">
+                      <FolderOpen :size="16" />
+                      更改
+                    </button>
+                  </div>
+                </label>
+              </section>
+
+              <section class="settings-section">
+                <div class="section-heading">
+                  <strong>保存规则</strong>
+                  <span>录音文件不会在结束后自动删除。AI 纪要固定保存为 `.md`，可在资料库导出 Word 或 PDF。</span>
+                </div>
+                <div class="status-banner ready">
+                  <span class="mini-dot" />
+                  默认路径位于系统的“文稿/VoiceHub”目录
                 </div>
               </section>
             </template>

@@ -49,6 +49,11 @@ declare global {
     prompt: string
   }
 
+  interface CaptureConfig {
+    audioDirectory: string
+    notesDirectory: string
+  }
+
   interface VoiceHubConfig {
     onboarded: boolean
     theme: string
@@ -58,6 +63,7 @@ declare global {
     server: ServerConfig
     asr: AsrConfig
     summary: SummaryConfig
+    capture: CaptureConfig
   }
 
   interface ServerStatus {
@@ -101,9 +107,39 @@ declare global {
   }
 
   interface ExportRequest {
-    kind: 'text' | 'markdown'
+    kind: 'text' | 'markdown' | 'docx' | 'pdf'
     content: string
     defaultName: string
+  }
+
+  interface StoragePaths {
+    audioDirectory: string
+    notesDirectory: string
+  }
+
+  interface RecordingInfo {
+    id: string
+    filePath: string
+    name: string
+    sampleRate: number
+    startedAt: number
+    duration: number
+    size?: number
+  }
+
+  interface LibraryItem {
+    name: string
+    path: string
+    url?: string
+    size: number
+    modifiedAt: number
+  }
+
+  interface LibrarySnapshot {
+    audioDirectory: string
+    notesDirectory: string
+    recordings: LibraryItem[]
+    notes: LibraryItem[]
   }
 
   interface VoiceHubApi {
@@ -117,10 +153,22 @@ declare global {
     disconnectRemote(id: string): Promise<void>
     generateSummary(payload: SummaryRequest): Promise<string>
     exportFile(payload: ExportRequest): Promise<{ saved: boolean; path?: string }>
+    exportDocument(payload: { markdown: string; format: 'md' | 'docx' | 'pdf'; defaultName: string; filePath?: string }): Promise<{ saved: boolean; path?: string }>
+    saveSummaryMarkdown(payload: { markdown: string; title?: string }): Promise<{ filePath: string; name: string }>
+    getStoragePaths(): Promise<StoragePaths>
+    pickStorageDirectory(kind: 'audio' | 'notes'): Promise<string>
+    startRecording(payload: { sampleRate: number }): Promise<RecordingInfo>
+    stopRecording(): Promise<RecordingInfo | null>
+    getRecordingStatus(): Promise<{ active: boolean } & Partial<RecordingInfo>>
+    sendRecordingPcm(payload: { data: ArrayBuffer; sampleRate: number }): void
+    listLibrary(): Promise<LibrarySnapshot>
+    readNote(filePath: string): Promise<string>
+    openFolder(kind: 'audio' | 'notes'): Promise<boolean>
     pickModelFile(): Promise<string>
     pickDirectory(): Promise<string>
     getModelStatus(): Promise<AsrStatus>
     configureAsr(config: AsrConfig): Promise<AsrStatus>
+    flushAsr(): Promise<void>
     downloadModel(): Promise<string>
     sendPcm(payload: { data: ArrayBuffer; sampleRate: number }): void
     openExternal(url: string): Promise<boolean>
@@ -131,6 +179,7 @@ declare global {
     onAsrStatus(callback: (status: AsrStatus) => void): () => void
     onAsrText(callback: (text: string) => void): () => void
     onModelProgress(callback: (progress: { phase: string; received: number; total: number }) => void): () => void
+    onRecordingStopped(callback: (info: RecordingInfo) => void): () => void
   }
 
   interface Window {

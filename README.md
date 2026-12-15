@@ -5,20 +5,33 @@
 ## 能力
 
 - 本机多路麦克风混音，输出到大屏音响扩音。
+- 混音信号分为直通监听与转写旁路：直通路径不经过录音处理，降低扬声器延迟。
 - 内置 HTTPS + WebSocket 内网服务，手机扫码后作为无线麦克风推流。
 - 可选接入密码，避免无关设备误入。
 - 大屏端实时显示中英文字幕，转写文本持续缓存。
+- 可选择开启“录音与转写”：实时写入 WAV 文件，结束录制后自动保留。
 - 手机端与大屏端均提供实时波形，说话时可直接确认麦克风信号。
 - 主界面字幕、纪要与音源侧栏支持拖动分隔条调整大小。
 - 外部大模型接口生成课堂纪要，可自定义地址、模型和提示词。
+- AI 纪要固定包含“一分钟速览”和“结构化笔记”，生成后自动保存为 Markdown。
+- 资料库页面集中查看全部 WAV 录音和 Markdown 笔记，支持完整 Markdown 渲染，并可导出 Word 或 PDF。
 - 转写和纪要支持复制、TXT、Markdown 导出。
 - 首次启动进入三步引导，设置默认麦克风、音响和手机接入。
 - 低饱和 M3E 风格配色，GSAP 动效，复杂设置收在抽屉中。
 
+## 保存位置
+
+默认保存在系统“文稿/VoiceHub”目录：
+
+- `文稿/VoiceHub/录音`：课堂 WAV 录音，录制结束后不会删除。
+- `文稿/VoiceHub/笔记`：AI 课堂纪要 Markdown 文件。
+
+可以在“设置 -> 存储”中查看或更改这两个目录。
+
 ## 下载
 
-- macOS Apple Silicon：[VoiceHub-0.1.3-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.3/VoiceHub-0.1.3-arm64.dmg)
-- Windows x64：[VoiceHub.Setup.0.1.3.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.1.3/VoiceHub.Setup.0.1.3.exe)
+- macOS Apple Silicon：[VoiceHub-0.2.0-arm64.dmg](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.2.0/VoiceHub-0.2.0-arm64.dmg)
+- Windows x64：[VoiceHub.Setup.0.2.0.exe](https://github.com/lzy3090Ti/VoiceHub/releases/download/v0.2.0/VoiceHub.Setup.0.2.0.exe)
 
 ## 技术栈
 

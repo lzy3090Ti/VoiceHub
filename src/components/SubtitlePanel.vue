@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { Captions, Copy, Download, Languages, Trash2 } from 'lucide-vue-next'
+import { Captions, Circle, Copy, Download, Languages, Square, Trash2 } from 'lucide-vue-next'
 
 const props = defineProps<{
   lines: string[]
   asrStatus: AsrStatus
+  recording: boolean
+  recordingTime: string
 }>()
 
 const emit = defineEmits<{
   copy: []
   exportText: []
   clear: []
+  toggleRecording: []
 }>()
 
 const list = ref<HTMLElement | null>(null)
@@ -45,8 +48,19 @@ watch(
       <div class="panel-actions">
         <span class="asr-chip" :class="{ ready: asrStatus.ready }">
           <Languages :size="14" />
-          {{ asrStatus.ready ? '离线识别中' : '字幕待命' }}
+          {{ recording ? (asrStatus.ready ? '离线识别中' : '录音中 · 字幕待命') : '转写未开启' }}
         </span>
+        <button
+          class="record-button"
+          :class="{ active: recording }"
+          type="button"
+          :title="recording ? '结束录音与转写并保存 WAV' : '开始实时录音与转写'"
+          @click="emit('toggleRecording')"
+        >
+          <Square v-if="recording" :size="12" fill="currentColor" />
+          <Circle v-else :size="12" fill="currentColor" />
+          <span>{{ recording ? `结束 ${recordingTime}` : '录音与转写' }}</span>
+        </button>
         <button class="icon-button" type="button" title="复制全部转写" @click="emit('copy')">
           <Copy :size="17" />
         </button>
@@ -62,7 +76,7 @@ watch(
     <div ref="list" class="subtitle-list">
       <div v-if="!lines.length" class="subtitle-empty">
         <Captions :size="30" />
-        <span>开始上课后，识别文本会实时出现在这里</span>
+        <span>{{ recording ? '正在监听输入，识别文本会实时出现在这里' : '点击“录音与转写”开始录制并生成字幕' }}</span>
       </div>
       <div v-for="(line, index) in lines" :key="`${index}-${line}`" class="subtitle-line" :class="{ latest: index === lines.length - 1 }">
         <span class="line-index">{{ String(index + 1).padStart(2, '0') }}</span>

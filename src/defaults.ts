@@ -44,8 +44,11 @@ export function createDefaultConfig(): VoiceHubConfig {
       apiKey: '',
       model: '',
       temperature: 0.2,
-      prompt:
-        '你是一名严谨的课堂记录助手。请根据课堂转写文本整理课堂纪要，输出：一、课堂知识点；二、核心要点；三、关键词；四、待办或疑问。保留中英文原文中的关键术语。',
+      prompt: '你是一名严谨的课堂记录助手，请忠实于转写内容整理课堂笔记。',
+    },
+    capture: {
+      audioDirectory: '',
+      notesDirectory: '',
     },
   }
 }

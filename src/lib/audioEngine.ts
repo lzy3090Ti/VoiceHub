@@ -44,6 +44,7 @@ export class AudioEngine {
   private localChannels = new Map<string, LocalRuntime>()
   private remoteChannels = new Map<string, RemoteRuntime>()
   private asrHandler: ((data: Float32Array, sampleRate: number) => void) | null = null
+  private recordingHandler: ((data: Float32Array, sampleRate: number) => void) | null = null
   private animationFrame = 0
   private lastTick = performance.now()
 
@@ -69,7 +70,7 @@ export class AudioEngine {
     this.masterGain = this.ctx.createGain()
     this.monitorSilentGain = this.ctx.createGain()
     this.monitorSilentGain.gain.value = 0
-    this.processor = this.ctx.createScriptProcessor(2048, 1, 1)
+    this.processor = this.ctx.createScriptProcessor(1024, 1, 1)
 
     this.inputBus.connect(this.masterGain)
     this.masterGain.connect(this.ctx.destination)
@@ -80,6 +81,9 @@ export class AudioEngine {
     this.processor.onaudioprocess = (event) => {
       if (!this.ctx) return
       const input = event.inputBuffer.getChannelData(0)
+      if (this.recordingHandler) {
+        this.recordingHandler(input, this.ctx.sampleRate)
+      }
       if (!this.asrHandler) return
       const pcm = this.downsample(input, this.ctx.sampleRate, 16000)
       this.asrHandler(pcm, 16000)
@@ -105,6 +109,10 @@ export class AudioEngine {
 
   setAsrHandler(handler: ((data: Float32Array, sampleRate: number) => void) | null) {
     this.asrHandler = handler
+  }
+
+  setRecordingHandler(handler: ((data: Float32Array, sampleRate: number) => void) | null) {
+    this.recordingHandler = handler
   }
 
   setMasterEnabled(enabled: boolean) {

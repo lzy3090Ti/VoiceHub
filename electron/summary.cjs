@@ -25,6 +25,15 @@ async function generateSummary(config, transcript) {
   const prompt =
     config.prompt ||
     '你是一名严谨的课堂记录助手。请根据课堂转写文本整理课堂纪要，输出：一、课堂知识点；二、核心要点；三、关键词；四、待办或疑问。'
+  const requiredStructure = [
+    '请始终使用 Markdown 输出，并严格包含以下两个固定板块：',
+    '# 课堂纪要',
+    '## 一分钟速览',
+    '用 3 到 6 句话概括课程大概覆盖了哪些内容。',
+    '## 结构化笔记',
+    '按知识点分节整理，使用多级标题、列表和重点加粗，保留中英文术语。',
+    '不要编造转写中没有出现的内容。',
+  ].join('\n\n')
 
   const response = await axios.post(
     endpoint,
@@ -34,7 +43,7 @@ async function generateSummary(config, transcript) {
       messages: [
         {
           role: 'system',
-          content: prompt,
+          content: `${prompt}\n\n${requiredStructure}`,
         },
         {
           role: 'user',

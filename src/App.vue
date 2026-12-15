@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import gsap from 'gsap'
 import AppHeader from './components/AppHeader.vue'
+import LibraryView from './components/LibraryView.vue'
 import NetworkPanel from './components/NetworkPanel.vue'
 import OnboardingOverlay from './components/OnboardingOverlay.vue'
 import SettingsDrawer from './components/SettingsDrawer.vue'
@@ -40,9 +41,24 @@ const summaryLoading = ref(false)
 const summaryError = ref('')
 const showSettings = ref(false)
 const showGuide = ref(false)
+const showLibrary = ref(false)
 const toastMessage = ref('')
 const modelDownloading = ref(false)
 const modelProgress = reactive({ phase: 'model', received: 0, total: 0 })
+const storagePaths = ref<StoragePaths>({ audioDirectory: '', notesDirectory: '' })
+const librarySnapshot = ref<LibrarySnapshot>({
+  audioDirectory: '',
+  notesDirectory: '',
+  recordings: [],
+  notes: [],
+})
+const libraryLoading = ref(false)
+const recordingActive = ref(false)
+const recordingInfo = ref<RecordingInfo | null>(null)
+const recordingElapsed = ref('00:00')
+const lastRecordingPath = ref('')
+const summarySavedPath = ref('')
+const selectedTranscript = ref('')
 const levels = reactive<Record<string, number>>({})
 const remoteVolumes = reactive<Record<string, number>>({})
 const inputErrors = reactive<Record<string, string>>({})
@@ -53,6 +69,7 @@ const dragState = ref<null | 'vertical' | 'horizontal'>(null)
 const engine = new AudioEngine()
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let levelTimer: ReturnType<typeof setInterval> | undefined
+let recordingTimer: ReturnType<typeof setInterval> | undefined
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 const cleanupFns: Array<() => void> = []
 
@@ -95,12 +112,14 @@ function startPanelResize(direction: 'vertical' | 'horizontal', event: PointerEv
 }
 
 const transcriptText = computed(() => transcriptLines.value.join('\n'))
+const selectedTranscriptLength = computed(() => selectedTranscript.value.length)
+const summaryInputText = computed(() => selectedTranscript.value || transcriptText.value)
 const canGenerate = computed(() =>
   Boolean(
     config.value.summary.baseUrl &&
       config.value.summary.apiKey &&
       config.value.summary.model &&
-      transcriptText.value.trim(),
+      summaryInputText.value.trim(),
   ),
 )
 
@@ -135,6 +154,127 @@ function saveSoon() {
   saveTimer = setTimeout(saveNow, 180)
 }
 
+function formatElapsed(milliseconds: number) {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+function localFileStamp(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`
+}
+
+function updateRecordingElapsed() {
+  if (!recordingActive.value || !recordingInfo.value) {
+    recordingElapsed.value = '00:00'
+    return
+  }
+  recordingElapsed.value = formatElapsed(Date.now() - recordingInfo.value.startedAt)
+}
+
+function startRecordingTimer() {
+  if (recordingTimer) clearInterval(recordingTimer)
+  updateRecordingElapsed()
+  recordingTimer = setInterval(updateRecordingElapsed, 500)
+}
+
+function stopRecordingTimer() {
+  if (recordingTimer) {
+    clearInterval(recordingTimer)
+    recordingTimer = undefined
+  }
+  recordingElapsed.value = '00:00'
+}
+
+async function refreshStoragePaths() {
+  if (!window.voicehub) return
+  storagePaths.value = await window.voicehub.getStoragePaths()
+}
+
+async function refreshLibrary() {
+  if (!window.voicehub) return
+  libraryLoading.value = true
+  try {
+    const snapshot = await window.voicehub.listLibrary()
+    librarySnapshot.value = snapshot
+    storagePaths.value = {
+      audioDirectory: snapshot.audioDirectory,
+      notesDirectory: snapshot.notesDirectory,
+    }
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : '读取资料库失败')
+  } finally {
+    libraryLoading.value = false
+  }
+}
+
+function getSelectedSubtitleText() {
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed || !selection.rangeCount) {
+    return ''
+  }
+
+  const list = document.querySelector('.subtitle-list')
+  const anchor = selection.anchorNode
+  const focus = selection.focusNode
+  if (list && anchor && focus && (list.contains(anchor) || list.contains(focus))) {
+    return selection.toString().trim()
+  }
+  return ''
+}
+
+function handleSelectionChange() {
+  selectedTranscript.value = getSelectedSubtitleText()
+}
+
+async function toggleRecording() {
+  if (recordingActive.value) {
+    await stopRecordingSession()
+  } else {
+    await startRecordingSession()
+  }
+}
+
+async function startRecordingSession() {
+  if (recordingActive.value) return
+  try {
+    await ensureEngine()
+    await syncAllLocalInputs()
+    const info = await window.voicehub.startRecording({
+      sampleRate: engine.contextSampleRate,
+    })
+    recordingInfo.value = info
+    recordingActive.value = true
+    lastRecordingPath.value = ''
+    startRecordingTimer()
+    showToast('已开始实时录音与转写')
+  } catch (error) {
+    recordingActive.value = false
+    recordingInfo.value = null
+    showToast(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function stopRecordingSession() {
+  if (!recordingActive.value) return
+  recordingActive.value = false
+  stopRecordingTimer()
+  try {
+    const info = await window.voicehub.stopRecording()
+    recordingInfo.value = null
+    if (info) {
+      lastRecordingPath.value = info.filePath
+      showToast(`录音已保存：${info.name}`)
+    }
+    window.voicehub.flushAsr().catch(() => {})
+    await refreshLibrary()
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function refreshDevices(probe = true) {
   if (probe) {
     try {
@@ -160,8 +300,16 @@ async function ensureEngine() {
     engine.setMasterVolume(config.value.output.volume)
     engine.setMasterEnabled(config.value.masterEnabled)
     engine.setAsrHandler((data, sampleRate) => {
-      if (window.voicehub) {
-        window.voicehub.sendPcm({ data: data.buffer as ArrayBuffer, sampleRate })
+      if (window.voicehub && recordingActive.value) {
+        window.voicehub.sendPcm({ data: data.slice().buffer as ArrayBuffer, sampleRate })
+      }
+    })
+    engine.setRecordingHandler((data, sampleRate) => {
+      if (window.voicehub && recordingActive.value) {
+        window.voicehub.sendRecordingPcm({
+          data: data.slice().buffer as ArrayBuffer,
+          sampleRate,
+        })
       }
     })
   } catch (error) {
@@ -330,14 +478,23 @@ function appendTranscript(text: string) {
 
 async function generateSummary() {
   if (!canGenerate.value || summaryLoading.value) return
+  const liveSelection = getSelectedSubtitleText()
+  const sourceText = liveSelection || summaryInputText.value
   summaryLoading.value = true
   summaryError.value = ''
   try {
-    summaryText.value = await window.voicehub.generateSummary({
+    const markdown = await window.voicehub.generateSummary({
       config: snapshot(config.value.summary),
-      transcript: transcriptText.value,
+      transcript: sourceText,
     })
-    showToast('课堂纪要已生成')
+    summaryText.value = markdown
+    const saved = await window.voicehub.saveSummaryMarkdown({
+      markdown,
+      title: `课堂纪要-${localFileStamp()}`,
+    })
+    summarySavedPath.value = saved.filePath
+    await refreshLibrary()
+    showToast('课堂纪要已生成并保存为 Markdown')
   } catch (error) {
     summaryError.value = error instanceof Error ? error.message : String(error)
     showToast(summaryError.value)
@@ -352,33 +509,50 @@ async function copyText(text: string, label = '内容') {
   showToast(`${label}已复制`)
 }
 
-async function exportFile(kind: 'text' | 'markdown') {
-  const content = kind === 'markdown' ? summaryText.value : transcriptText.value
-  if (!content) return
+async function exportTranscript() {
+  if (!transcriptText.value) return
   const result = await window.voicehub.exportFile({
-    kind,
-    content,
-    defaultName:
-      kind === 'markdown'
-        ? `VoiceHub-课堂纪要-${new Date().toISOString().slice(0, 10)}.md`
-        : `VoiceHub-课堂转写-${new Date().toISOString().slice(0, 10)}.txt`,
+    kind: 'text',
+    content: transcriptText.value,
+    defaultName: `课堂转写-${localFileStamp()}.txt`,
   })
   if (result.saved) showToast('文件已导出')
 }
 
+async function exportSummary(format: 'md' | 'docx' | 'pdf') {
+  if (!summaryText.value) return
+  try {
+    const extension = format
+    const baseName = summarySavedPath.value
+      ? summarySavedPath.value.split(/[\\/]/).pop()?.replace(/\.md$/i, '') || `课堂纪要-${localFileStamp()}`
+      : `课堂纪要-${localFileStamp()}`
+    const result = await window.voicehub.exportDocument({
+      markdown: summaryText.value,
+      format,
+      defaultName: `${baseName}.${extension}`,
+    })
+    if (result.saved) showToast(`已导出 ${format.toUpperCase()}`)
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : String(error))
+  }
+}
+
 function clearTranscript() {
   transcriptLines.value = []
+  selectedTranscript.value = ''
   showToast('字幕已清空')
 }
 
 function clearSummary() {
   summaryText.value = ''
   summaryError.value = ''
+  summarySavedPath.value = ''
   showToast('纪要已清空')
 }
 
 async function openSettings() {
   await refreshDevices(false)
+  await refreshStoragePaths()
   showSettings.value = true
 }
 
@@ -402,6 +576,8 @@ async function saveSettings(nextConfig: VoiceHubConfig) {
   }
 
   saveNow()
+  await refreshStoragePaths()
+  await refreshLibrary()
   showSettings.value = false
   showToast('设置已保存')
 }
@@ -414,6 +590,8 @@ async function resetSettings() {
   await syncAllLocalInputs()
   await window.voicehub.configureAsr(snapshot(config.value.asr))
   saveNow()
+  await refreshStoragePaths()
+  await refreshLibrary()
   showToast('已恢复默认设置')
 }
 
@@ -477,6 +655,11 @@ function openGuide() {
   showGuide.value = true
 }
 
+async function openLibrary() {
+  await refreshLibrary()
+  showLibrary.value = true
+}
+
 async function copyServerUrl() {
   if (!serverStatus.value.url) return
   await navigator.clipboard.writeText(serverStatus.value.url)
@@ -522,6 +705,13 @@ function registerEvents() {
       modelProgress.received = progress.received
       modelProgress.total = progress.total
     }),
+    window.voicehub.onRecordingStopped((info) => {
+      recordingActive.value = false
+      recordingInfo.value = null
+      lastRecordingPath.value = info.filePath
+      stopRecordingTimer()
+      refreshLibrary()
+    }),
   )
 }
 
@@ -548,7 +738,10 @@ onMounted(async () => {
   }
 
   registerEvents()
+  document.addEventListener('selectionchange', handleSelectionChange)
   await refreshDevices(false)
+  await refreshStoragePaths()
+  await refreshLibrary()
   try {
     await ensureEngine()
     await syncAllLocalInputs()
@@ -574,8 +767,10 @@ onBeforeUnmount(() => {
   if (saveTimer) clearTimeout(saveTimer)
   if (levelTimer) clearInterval(levelTimer)
   if (toastTimer) clearTimeout(toastTimer)
+  if (recordingTimer) clearInterval(recordingTimer)
   dragState.value = null
   document.body.classList.remove('is-resizing')
+  document.removeEventListener('selectionchange', handleSelectionChange)
   for (const cleanup of cleanupFns) cleanup()
   engine.destroy()
 })
@@ -588,10 +783,12 @@ onBeforeUnmount(() => {
       :server-running="serverStatus.running"
       :asr-ready="asrStatus.ready"
       :theme="config.theme"
+      :recording="recordingActive"
       @toggle-master="toggleMaster"
       @toggle-server="toggleServer"
       @open-settings="openSettings"
       @open-guide="openGuide"
+      @open-library="openLibrary"
       @theme-change="(theme) => { config.theme = theme; applyTheme(theme); saveSoon() }"
     />
 
@@ -600,9 +797,12 @@ onBeforeUnmount(() => {
         <SubtitlePanel
           :lines="transcriptLines"
           :asr-status="asrStatus"
+          :recording="recordingActive"
+          :recording-time="recordingElapsed"
           @copy="copyText(transcriptText, '课堂转写')"
-          @export-text="exportFile('text')"
+          @export-text="exportTranscript"
           @clear="clearTranscript"
+          @toggle-recording="toggleRecording"
         />
 
         <div
@@ -615,10 +815,14 @@ onBeforeUnmount(() => {
           :summary-text="summaryText"
           :loading="summaryLoading"
           :can-generate="canGenerate"
-          :transcript-length="transcriptText.length"
+          :transcript-length="summaryInputText.length"
+          :selected-length="selectedTranscriptLength"
+          :saved-path="summarySavedPath"
           @generate="generateSummary"
           @copy="copyText(summaryText, '课堂纪要')"
-          @export-markdown="exportFile('markdown')"
+          @export-markdown="exportSummary('md')"
+          @export-word="exportSummary('docx')"
+          @export-pdf="exportSummary('pdf')"
           @clear="clearSummary"
         />
       </div>
@@ -667,6 +871,7 @@ onBeforeUnmount(() => {
       :output-devices="outputDevices"
       :model-downloading="modelDownloading"
       :model-progress="modelProgress"
+      :storage-paths="storagePaths"
       @close="showSettings = false"
       @save="saveSettings"
       @reset="resetSettings"
@@ -682,6 +887,15 @@ onBeforeUnmount(() => {
       :initial-output-device-id="config.output.deviceId"
       @close="showGuide = false"
       @complete="completeOnboarding"
+    />
+
+    <LibraryView
+      :open="showLibrary"
+      :snapshot="librarySnapshot"
+      :loading="libraryLoading"
+      @close="showLibrary = false"
+      @refresh="refreshLibrary"
+      @toast="showToast"
     />
 
     <Transition name="toast">

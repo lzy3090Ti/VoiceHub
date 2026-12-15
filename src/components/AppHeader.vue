@@ -2,6 +2,7 @@
 import {
   AudioLines,
   CircleHelp,
+  LibraryBig,
   Power,
   RadioTower,
   Settings2,
@@ -12,6 +13,7 @@ defineProps<{
   serverRunning: boolean
   asrReady: boolean
   theme: string
+  recording: boolean
 }>()
 
 const emit = defineEmits<{
@@ -19,6 +21,7 @@ const emit = defineEmits<{
   toggleServer: []
   openSettings: []
   openGuide: []
+  openLibrary: []
   themeChange: [theme: string]
 }>()
 </script>
@@ -65,6 +68,18 @@ const emit = defineEmits<{
           <option value="mist">雾蓝</option>
         </select>
       </label>
+
+      <button
+        class="nav-button"
+        :class="{ recording }"
+        type="button"
+        title="查看全部录音与课堂笔记"
+        @click="emit('openLibrary')"
+      >
+        <LibraryBig :size="17" />
+        <span>资料库</span>
+        <i v-if="recording" />
+      </button>
 
       <button
         class="icon-button"
