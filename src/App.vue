@@ -275,7 +275,81 @@ async function stopRecordingSession() {
   }
 }
 
-async function refreshDevices(probe = true) {
+function isAuxiliaryAudioDevice(label: string) {
+  return /bluetooth|virtual|blackhole|steam|desktop/i.test(label)
+}
+
+function preferredOutputDevice() {
+  const concrete = outputDevices.value.filter((device) => device.deviceId !== 'default')
+  const builtInSpeaker = concrete.find(
+    (device) =>
+      /speaker|扬声器|built-in|内置/i.test(device.label) &&
+      !isAuxiliaryAudioDevice(device.label),
+  )
+  if (builtInSpeaker) return builtInSpeaker
+
+  const nonVirtual = concrete.find((device) => !isAuxiliaryAudioDevice(device.label))
+  if (nonVirtual) return nonVirtual
+
+  return concrete[0] || outputDevices.value.find((device) => device.deviceId === 'default') || null
+}
+
+function resolveOutputDevice(preferredId: string) {
+  if (preferredId && preferredId !== 'default') {
+    const existing = outputDevices.value.find((device) => device.deviceId === preferredId)
+    if (existing) return existing
+  }
+  return preferredOutputDevice()
+}
+
+async function syncOutputDevice(options: { notify?: boolean } = {}) {
+  if (!outputDevices.value.length) return
+  const chosen = resolveOutputDevice(config.value.output.deviceId)
+  if (!chosen) return
+
+  const changed = chosen.deviceId !== config.value.output.deviceId
+  if (changed) {
+    config.value.output.deviceId = chosen.deviceId
+    if (!config.value.output.model || config.value.output.model === '自动识别') {
+      config.value.output.model = chosen.label.replace(/\s*\((Built-in|Bluetooth|Virtual)\)\s*$/i, '') || chosen.label
+    }
+    saveSoon()
+  }
+
+  if (engine.running) {
+    let applied = await engine.setOutputDevice(chosen.deviceId)
+    let appliedDevice = chosen
+    if (!applied) {
+      const candidates = outputDevices.value
+        .filter((candidate) => candidate.deviceId !== chosen.deviceId)
+        .sort((a, b) => {
+          const score = (device: MediaDeviceInfo) => {
+            if (device.deviceId === 'default') return 100
+            if (isAuxiliaryAudioDevice(device.label)) return 50
+            return 0
+          }
+          return score(a) - score(b)
+        })
+      for (const candidate of candidates) {
+        applied = await engine.setOutputDevice(candidate.deviceId)
+        if (applied) {
+          appliedDevice = candidate
+          config.value.output.deviceId = candidate.deviceId
+          if (!config.value.output.model || config.value.output.model === '自动识别') {
+            config.value.output.model = candidate.label.replace(/\s*\((Built-in|Bluetooth|Virtual)\)\s*$/i, '') || candidate.label
+          }
+          saveSoon()
+          break
+        }
+      }
+    }
+    if (applied && (changed || appliedDevice.deviceId !== chosen.deviceId) && options.notify) {
+      showToast(`输出已切换到：${appliedDevice.label}`)
+    }
+  }
+}
+
+async function refreshDevices(probe = true, notifyOutput = false) {
   if (probe) {
     try {
       const permissionStream = await navigator.mediaDevices.getUserMedia({
@@ -291,12 +365,18 @@ async function refreshDevices(probe = true) {
   const devices = await navigator.mediaDevices.enumerateDevices()
   inputDevices.value = devices.filter((device) => device.kind === 'audioinput')
   outputDevices.value = devices.filter((device) => device.kind === 'audiooutput')
+  await syncOutputDevice({ notify: notifyOutput })
+}
+
+async function handleDeviceChange() {
+  await refreshDevices(false, true)
+  await syncAllLocalInputs()
 }
 
 async function ensureEngine() {
   try {
     await engine.ensureContext()
-    await engine.setOutputDevice(config.value.output.deviceId)
+    await syncOutputDevice()
     engine.setMasterVolume(config.value.output.volume)
     engine.setMasterEnabled(config.value.masterEnabled)
     engine.setAsrHandler((data, sampleRate) => {
@@ -321,6 +401,16 @@ async function syncLocalInput(input: InputChannelConfig) {
   if (!input.enabled) {
     engine.removeLocalChannel(input.id)
     return
+  }
+
+  if (
+    input.deviceId &&
+    input.deviceId !== 'default' &&
+    !inputDevices.value.some((device) => device.deviceId === input.deviceId)
+  ) {
+    input.deviceId = 'default'
+    engine.removeLocalChannel(input.id)
+    saveSoon()
   }
 
   try {
@@ -561,11 +651,12 @@ async function saveSettings(nextConfig: VoiceHubConfig) {
   config.value = nextConfig
   applyTheme(config.value.theme)
   await ensureEngine()
-  await engine.setOutputDevice(config.value.output.deviceId)
+  await syncOutputDevice()
   engine.setMasterVolume(config.value.output.volume)
   engine.setMasterEnabled(config.value.masterEnabled)
   window.voicehub.configureAsr(snapshot(config.value.asr))
   await syncAllLocalInputs()
+  await refreshDevices(false)
 
   if (config.value.server.enabled && !oldServerEnabled) {
     await startServer()
@@ -587,6 +678,8 @@ async function resetSettings() {
   config.value = fresh
   applyTheme(config.value.theme)
   await ensureEngine()
+  await refreshDevices(false)
+  await syncOutputDevice()
   await syncAllLocalInputs()
   await window.voicehub.configureAsr(snapshot(config.value.asr))
   saveNow()
@@ -640,10 +733,11 @@ async function completeOnboarding(payload: {
 
   applyTheme(config.value.theme)
   await ensureEngine()
-  await engine.setOutputDevice(config.value.output.deviceId)
+  await syncOutputDevice()
   engine.setMasterVolume(config.value.output.volume)
   engine.setMasterEnabled(config.value.masterEnabled)
   await syncAllLocalInputs()
+  await refreshDevices(false)
   window.voicehub.configureAsr(snapshot(config.value.asr))
 
   if (payload.serverEnabled) await startServer()
@@ -739,6 +833,7 @@ onMounted(async () => {
 
   registerEvents()
   document.addEventListener('selectionchange', handleSelectionChange)
+  navigator.mediaDevices?.addEventListener('devicechange', handleDeviceChange)
   await refreshDevices(false)
   await refreshStoragePaths()
   await refreshLibrary()
@@ -748,6 +843,7 @@ onMounted(async () => {
   } catch {
     // Local devices can be started later after explicit microphone permission.
   }
+  await refreshDevices(false)
 
   asrStatus.value = await window.voicehub.getModelStatus()
   if (config.value.server.enabled) {
@@ -771,6 +867,7 @@ onBeforeUnmount(() => {
   dragState.value = null
   document.body.classList.remove('is-resizing')
   document.removeEventListener('selectionchange', handleSelectionChange)
+  navigator.mediaDevices?.removeEventListener('devicechange', handleDeviceChange)
   for (const cleanup of cleanupFns) cleanup()
   engine.destroy()
 })
@@ -857,7 +954,7 @@ onBeforeUnmount(() => {
           @set-remote-muted="setRemoteMuted"
           @disconnect-remote="disconnectRemote"
           @toggle-master="toggleMaster"
-          @refresh-devices="refreshDevices()"
+          @refresh-devices="refreshDevices(true, true)"
         />
       </aside>
     </main>

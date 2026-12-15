@@ -133,21 +133,24 @@ export class AudioEngine {
 
   async setOutputDevice(deviceId: string) {
     this.outputDeviceId = deviceId
-    await this.applyOutputDevice()
+    return this.applyOutputDevice()
   }
 
   private async applyOutputDevice() {
-    if (!this.ctx) return
+    if (!this.ctx) return false
     const audioContextWithSink = this.ctx as AudioContext & {
       setSinkId?: (deviceId: string) => Promise<void>
     }
-    if (typeof audioContextWithSink.setSinkId === 'function') {
-      const target = this.outputDeviceId || 'default'
-      try {
-        await audioContextWithSink.setSinkId(target)
-      } catch {
-        // Keep the system default when a device is no longer available.
-      }
+    if (typeof audioContextWithSink.setSinkId !== 'function') {
+      return true
+    }
+
+    const target = this.outputDeviceId || 'default'
+    try {
+      await audioContextWithSink.setSinkId(target)
+      return true
+    } catch {
+      return false
     }
   }
 
