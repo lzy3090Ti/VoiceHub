@@ -1,6 +1,6 @@
 {
   "name": "voicehub-classroom",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "VoiceHub 课声通 - 教室大屏扩音、手机扫码推流、离线字幕与 AI 课堂纪要。",
   "main": "electron/main.cjs",
   "author": "VoiceHub Contributors",
@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
     "build": "vue-tsc --noEmit && vite build",
+    "icons": "node scripts/build-icons.mjs",
     "start": "electron .",
     "pack": "npm run build && electron-builder --dir",
     "dist:dmg": "npm run build && electron-builder --mac dmg",
@@ -39,6 +40,8 @@
     "cross-env": "^7.0.3",
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vue-tsc": "^2.2.0",
@@ -68,9 +71,11 @@
       "target": [
         "dmg"
       ],
+      "icon": "build/icon.icns",
       "category": "public.app-category.education"
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",

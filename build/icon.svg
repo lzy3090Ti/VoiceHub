@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="140" y1="100" x2="860" y2="930" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7fa294"/>
+      <stop offset="0.48" stop-color="#5b7f72"/>
+      <stop offset="1" stop-color="#3f6257"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="512" y1="150" x2="512" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#eef8f3" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#2c463e" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfeee8"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="722" y1="210" x2="806" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#efd092"/>
+      <stop offset="1" stop-color="#c99148"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#20372f" flood-opacity="0.28"/>
+    </filter>
+    <filter id="barShadow" x="-40%" y="-30%" width="180%" height="170%">
+      <feDropShadow dx="0" dy="13" stdDeviation="14" flood-color="#223b32" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <rect x="38" y="38" width="948" height="948" rx="224" fill="url(#bg)"/>
+  <rect x="38" y="38" width="948" height="948" rx="224" fill="url(#glow)"/>
+  <rect x="64" y="64" width="896" height="896" rx="198" fill="none" stroke="#f4fbf7" stroke-opacity="0.16" stroke-width="8"/>
+
+  <circle cx="512" cy="522" r="310" fill="#f5fbf8" fill-opacity="0.075"/>
+  <circle cx="512" cy="522" r="252" fill="none" stroke="#f4fbf7" stroke-opacity="0.10" stroke-width="10"/>
+
+  <g filter="url(#barShadow)">
+    <rect x="221" y="430" width="82" height="184" rx="41" fill="url(#bar)" fill-opacity="0.78"/>
+    <rect x="339" y="348" width="90" height="356" rx="45" fill="url(#bar)" fill-opacity="0.9"/>
+    <rect x="464" y="264" width="96" height="516" rx="48" fill="url(#bar)"/>
+    <rect x="595" y="338" width="90" height="364" rx="45" fill="url(#bar)" fill-opacity="0.9"/>
+    <rect x="721" y="420" width="82" height="204" rx="41" fill="url(#bar)" fill-opacity="0.78"/>
+  </g>
+
+  <circle cx="764" cy="266" r="72" fill="#f9fcfb" fill-opacity="0.13"/>
+  <circle cx="764" cy="266" r="54" fill="url(#dot)" filter="url(#shadow)"/>
+  <circle cx="748" cy="248" r="12" fill="#fff6df" fill-opacity="0.72"/>
+</svg>
